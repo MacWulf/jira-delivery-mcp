@@ -2,9 +2,44 @@
 
 ## Purpose
 
-This document defines the quality-operating policy around bug intake, triage, reopened work, and retest-oriented queues.
+This document defines the quality-operating policy around preventive test planning, bug intake, triage, reopened work, and retest-oriented queues.
 
 It complements the quality-control tools. The tools create and link pre-development test plans and quality artifacts; this policy explains how those artifacts should be operated in a tenant-aware Jira setup.
+
+## Green CI Is Necessary, Not Sufficient
+
+A green CI result proves that the configured workflow and its configured checks passed on the tested head. It does not prove that the correct tests were configured.
+
+Quality acceptance also requires an explicit review of the applicable preventive failure patterns in [`skills/jira-quality-control/references/preventive-review-patterns.md`](../skills/jira-quality-control/references/preventive-review-patterns.md).
+
+For code-changing work:
+
+- select the relevant `PRP-*` patterns from the actual change characteristics;
+- record selected patterns and mandatory fixtures in the pre-development Test issue;
+- prove idempotency at the real durability and concurrency boundary;
+- inject stop, cancel, stale context, restart, and failure states when applicable;
+- test authority and scope mismatches before side effects;
+- distinguish intermediate progress from the actual domain postcondition;
+- verify cleanup by readback or liveness checks rather than command success alone;
+- verify that evidence describes the exact final head, PR, Jira state, CI run, and actual test result.
+
+A missing applicable negative, race, restart, lifecycle, authority, recovery, postcondition, or evidence fixture keeps the quality gate open even when all configured CI jobs are green.
+
+Do not add the full pattern catalog to every issue. Selection must be proportional and the reason for selection or non-selection must be visible.
+
+## Preventive Pattern Maintenance
+
+When independent review finds a reusable defect:
+
+1. record the concrete finding on the affected PR and Jira issue;
+2. repair and validate the implementation;
+3. map the root cause to an existing `PRP-*` pattern;
+4. extend an existing pattern when the prevention rule is the same;
+5. create a new pattern only for a distinct prevention and test rule;
+6. synchronize the repository reference, Jira quality guidance, and canonical Confluence page;
+7. preserve historical source and remediation links.
+
+Do not publish hidden chain-of-thought. Publish only the concrete finding, verified remediation, and reusable engineering conclusion.
 
 ## Bug Intake Minimum
 
@@ -91,6 +126,7 @@ These are recommendations, not mandatory core behavior. If the available tenant 
 - `generate_validation_work` handles acceptance-criteria-driven pre-development test plans and validation artifacts
 - `create_bug_from_validation_failure` handles failed-validation bug creation, evidence capture, and parent status correction
 - `plan_retest_loop` handles the next quality-step recommendation
+- `jira-quality-control` performs the preventive review-pattern scan before code-changing work starts
 - admin discovery tools decide whether issue types and fields can be used directly, created safely, or must fall back
 
 The governance policy should adapt to the discovered tenant model instead of assuming one fixed Jira workflow.
