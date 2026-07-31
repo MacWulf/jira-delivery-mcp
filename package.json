@@ -19,7 +19,8 @@
     "build": "npm run build --workspace @jira-delivery-mcp/jira-mcp-server",
     "check": "npm run check --workspace @jira-delivery-mcp/jira-mcp-server",
     "dev": "npm run dev --workspace @jira-delivery-mcp/jira-mcp-server",
-    "smoke": "npm run smoke --workspace @jira-delivery-mcp/jira-mcp-server"
+    "smoke": "npm run smoke --workspace @jira-delivery-mcp/jira-mcp-server",
+    "test:preventive-patterns": "node scripts/validate-preventive-review-patterns.mjs"
   },
   "engines": {
     "node": ">=24.0.0"
