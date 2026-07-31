@@ -41,18 +41,70 @@ Do not require the user to explicitly say "test", "QA", or "validation". If code
 1. Read the parent issue and the acceptance criteria.
    Use the current issue content, tenant model, and workflow semantics before choosing a quality action.
    If acceptance depends on architecture constraints, ADR status, affected-work blocking, or bounded spike evidence, use `$jira-architect` before finalizing the quality plan.
-2. Plan test coverage before development or repair starts.
-   For new work or fixes, inspect the parent issue and any known existing test coverage first. Create or update a dedicated pre-dev test plan issue before implementation begins. The test plan should guide the coding assistant toward the expected behavior, likely failure modes, edge cases, and existing tests that must be reused or changed.
-3. Confirm active delivery state when implementation is already underway.
+2. Inspect existing test coverage and scan the preventive review patterns.
+   Load `references/preventive-review-patterns.md` for code-changing work. Select only the applicable `PRP-*` families from the actual change characteristics, architecture, persistence, lifecycle, authority, runtime, and evidence boundaries.
+3. Plan test coverage before development or repair starts.
+   For new work or fixes, create or update a dedicated pre-dev test plan issue before implementation begins. The test plan should guide the coding assistant toward the expected behavior, likely failure modes, applicable historical review patterns, edge cases, and existing tests that must be reused or changed.
+4. Confirm active delivery state when implementation is already underway.
    If the assistant is actively implementing a Jira-scoped capability, the relevant delivery issue must not remain in `To Do`. Use `$jira-execution-loop` and prefer `sync_issue_progress` to move it into a real active state and leave a concise progress trace before treating the work as in flight.
-4. Decide the smallest useful quality artifact.
+5. Decide the smallest useful quality artifact.
    Prefer a native validation/test style issue when the tenant supports it. Prefer a native bug type when it exists. Otherwise fall back to the smallest workable type that still preserves traceability.
-5. Preserve evidence structure.
-   Capture environment, reproduction steps, actual result, expected result, and any attached evidence in the issue description or dedicated fields, not only in comments.
-6. Link quality work back to delivery work.
+6. Preserve evidence structure.
+   Capture environment, reproduction steps, actual result, expected result, selected preventive patterns, and any attached evidence in the issue description or dedicated fields, not only in comments.
+7. Link quality work back to delivery work.
    Keep the directly affected issue or issues, validation item, and bug connected so the history stays auditable. Parent epics or capabilities are supporting hierarchy, not a substitute for direct links to the violated work.
-7. Plan the next retest step.
+8. Plan the next retest step.
    If the tenant cannot support the preferred workflow cleanly, return a clear fallback or manual Jira step instead of assuming the assistant can do more than it can.
+
+## Preventive Review Pattern Scan
+
+For every code-changing Jira issue, load `references/preventive-review-patterns.md` and perform a proportional pattern scan before accepting the pre-development test plan.
+
+The scan must consider at least:
+
+- shared stores, multiple service instances, or durable upserts;
+- claim-then-provision, spawn, enqueue, or external-write flows;
+- durable identities and uniqueness constraints;
+- duplicate mutation, scheduler, lifecycle, or canonical-link owners;
+- process/resource cleanup and shutdown ownership;
+- cancellation or staleness across awaited boundaries;
+- startup, fallback, restart, and recovery;
+- project, tenant, Employee, policy, repository, or permission authority;
+- separation of duties versus same-owner repair;
+- protected actions, exact payload visibility, and indirect execution paths;
+- save/load and replay side effects;
+- scoped evidence correlation;
+- immutable audit evidence and bounded reconciliation;
+- final-head evidence consistency;
+- hidden local CI dependencies and OS/package-specific behavior;
+- intermediate progress versus the real domain postcondition.
+
+Record the result in the Test issue using a human-readable and machine-searchable block such as:
+
+```yaml
+preventive_review_patterns:
+  selected:
+    - PRP-001
+    - PRP-008
+  selection_reason:
+    PRP-001: shared SQLite create can run through multiple service instances
+    PRP-008: caller payload contains project-scoped repository data
+  mandatory_fixtures:
+    - two independent stores race on the same key
+    - repository mismatch fails before provisioning
+  not_selected:
+    PRP-005: no owned process or cleanup lifecycle in this change
+```
+
+Rules:
+
+- Select only relevant patterns; do not add the entire catalog mechanically.
+- Every selected pattern must produce a concrete fixture, check, or explicit architecture assertion.
+- Include independent-process/store tests when the real boundary is cross-process; a process-local lock or single object test is insufficient.
+- Include stale-state injection when an irreversible action follows an await.
+- Include exact final-head evidence checks for PR-delivered work.
+- Green CI is necessary but not sufficient. Missing applicable negative, race, restart, lifecycle, authority, or evidence coverage keeps the quality gate open.
+- When review discovers a new reusable root cause, update the existing pattern or add a new `PRP-*` entry through traceable Jira, repository, and Confluence work.
 
 ## Pre-Development Test Plan
 
@@ -70,6 +122,8 @@ The test plan issue should include:
 - happy-path test cases
 - edge-case test cases
 - negative or failure-path test cases
+- selected preventive review pattern IDs and selection reasons
+- mandatory fixtures derived from selected patterns
 - acceptance criteria or expected behavior covered
 - implementation gate stating that coding should be guided by this plan
 - expected test files, suites, or validation surfaces when known
@@ -102,7 +156,9 @@ If `update_issue` is unavailable in the active runtime, treat the tool surface a
 - If the preferred issue type is missing, use a documented fallback such as `Task` plus quality labels and a parent link.
 - Before implementation starts, do not create test work blindly. First check whether relevant tests already exist, then reuse, update, or add only the missing coverage.
 - A pre-dev test plan is required for new development and repair work unless the parent issue already links to a current, sufficient test plan.
+- A code-changing pre-dev test plan is not sufficient until applicable preventive review patterns have been selected and converted into concrete fixtures or checks.
 - The test plan should guide the coding assistant's implementation path, not merely record QA after the fact.
+- Green configured CI does not waive missing applicable negative, race, restart, lifecycle, authority, recovery, postcondition, or evidence tests.
 - Keep validation and bug evidence structured. Do not rely only on comments if a description block or dedicated fields are available.
 - Use `update_issue` to repair missing or malformed bug evidence in the issue description before retrying closure.
 - Validation items, bug creation, and parent issue status corrections are ordinary delivery writes and should execute live by default unless the runtime is explicitly in preview mode.
@@ -114,6 +170,7 @@ If `update_issue` is unavailable in the active runtime, treat the tool surface a
 - A bug raised from failed validation, violated acceptance, or readiness mismatch must link directly to every affected issue and to the validation item when one exists.
 - The bug description or handoff note must state which acceptance criterion or expected behavior was violated.
 - Treat missing direct links to the violated issue or issues as incomplete quality traceability.
+- Evidence for PR-delivered work must name the exact final base/head, current PR and Jira state, actual CI run, actual test totals, known limitations, and review verdict.
 - If issue-type or field-policy changes are required, hand off to `$jira-workflow-admin`.
 - If validation reveals an architecture contradiction or missing hard constraint, hand off to `$jira-architect` before creating broad bug or retest work.
 
@@ -135,6 +192,7 @@ If `update_issue` is unavailable in the active runtime, treat the tool surface a
 ## References
 
 Load these when the quality path is unclear or the tenant model matters:
+- `references/preventive-review-patterns.md`
 - `references/quality-operating-model.md`
 - `references/fallback-policy.md`
 - `references/triage-governance.md`
