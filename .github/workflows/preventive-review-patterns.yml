@@ -6,7 +6,9 @@ on:
       - "docs/quality-governance.md"
       - "skills/jira-quality-control/**"
       - "scripts/validate-preventive-review-patterns.mjs"
+      - "services/**"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/preventive-review-patterns.yml"
   workflow_dispatch:
 
@@ -21,5 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
       - name: Validate preventive review pattern contracts
         run: npm run test:preventive-patterns
+      - name: Typecheck
+        run: npm run check
+      - name: Build
+        run: npm run build
