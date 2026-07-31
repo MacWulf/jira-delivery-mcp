@@ -1,0 +1,25 @@
+name: Preventive review pattern contract
+
+on:
+  pull_request:
+    paths:
+      - "docs/quality-governance.md"
+      - "skills/jira-quality-control/**"
+      - "scripts/validate-preventive-review-patterns.mjs"
+      - "package.json"
+      - ".github/workflows/preventive-review-patterns.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Validate preventive review pattern contracts
+        run: npm run test:preventive-patterns
